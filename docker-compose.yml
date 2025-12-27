@@ -1,0 +1,43 @@
+version: '3.8'
+services:
+  # 1. Nginx Proxy Manager (受付窓口)
+  npm:
+    image: 'jc21/nginx-proxy-manager:latest'
+    container_name: npm
+    restart: unless-stopped
+    ports:
+      - '80:80'   # HTTP
+      - '81:81'   # NPM管理画面
+      - '443:443' # HTTPS
+    volumes:
+      - ./npm/data:/data
+      - ./npm/letsencrypt:/etc/letsencrypt
+
+  # 2. LLDAP (ユーザー管理DB)
+  lldap:
+    image: lldap/lldap:stable
+    container_name: lldap
+    restart: unless-stopped
+    ports:
+      - "3890:3890"   # LDAP通信用
+      - "17170:17170" # LLDAP管理画面
+    environment:
+      - LDAP_JWT_SECRET=PleaseChangeThisToRandomSecret
+      - LDAP_Base_DN=dc=home,dc=arpa
+      - LLDAP_LDAP_USER_PASS=adminpassword  # ★初期パスワード
+    volumes:
+      - ./lldap/data:/data
+
+  # 3. Portainer (コンテナ管理画面) ★追加！
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: portainer
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./portainer/data:/data
+    ports:
+      - "9000:9000"
